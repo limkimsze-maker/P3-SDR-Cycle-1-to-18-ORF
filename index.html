@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#edf6ff">
+  <title>SDR 2.0 – Cycles 1–18 Oral Reading Fluency</title>
+  <style>
+    :root {
+      --ink: #17233c;
+      --blue: #1468d4;
+      --blue-dark: #0b4fa8;
+      --pale: #edf6ff;
+      --line: #c5d7eb;
+      --toolbar-h: 54px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: var(--pale);
+    }
+
+    button, select, input { font: inherit; }
+    button, select { touch-action: manipulation; }
+
+    .app {
+      width: 100%;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255,255,255,.95), transparent 30%),
+        linear-gradient(145deg, #edf7ff 0%, #f9fcff 55%, #eaf4ff 100%);
+    }
+
+    .selector-bar {
+      display: grid;
+      grid-template-columns: auto minmax(220px, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: max(10px, env(safe-area-inset-top)) 16px 9px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 2px 10px rgba(38, 82, 128, .08);
+      z-index: 10;
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(.92rem, 1.6vw, 1.18rem);
+      white-space: nowrap;
+      letter-spacing: .01em;
+    }
+
+    .credit {
+      display: block;
+      margin-top: 2px;
+      max-width: 560px;
+      color: #5c7188;
+      font-size: .67em;
+      font-weight: 600;
+      line-height: 1.22;
+      letter-spacing: .015em;
+      white-space: normal;
+    }
+
+    .select-wrap {
+      position: relative;
+      min-width: 0;
+    }
+
+    .select-wrap::after {
+      content: "▾";
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      translate: 0 -52%;
+      pointer-events: none;
+      color: var(--blue-dark);
+      font-size: 1rem;
+    }
+
+    #phraseSelect {
+      width: 100%;
+      height: 42px;
+      border: 2px solid #85b6eb;
+      border-radius: 12px;
+      padding: 0 42px 0 13px;
+      color: #10284c;
+      background: #f8fbff;
+      font-weight: 700;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    #phraseSelect:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(20,104,212,.14);
+    }
+
+    .count-badge {
+      min-width: 58px;
+      padding: 8px 9px;
+      border-radius: 11px;
+      text-align: center;
+      font-size: .86rem;
+      font-weight: 800;
+      color: var(--blue-dark);
+      background: #e3f0ff;
+    }
+
+    .toolbar {
+      min-height: var(--toolbar-h);
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      border-bottom: 1px solid var(--line);
+      background: rgba(246,250,255,.98);
+      z-index: 9;
+    }
+
+    .tool {
+      height: 40px;
+      min-width: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 11px;
+      border: 1px solid #afc8e2;
+      border-radius: 10px;
+      color: #18375c;
+      background: white;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(23,49,76,.06);
+    }
+
+    .tool:hover { background: #eef6ff; }
+    .tool:active { transform: translateY(1px); }
+    .tool.active {
+      border-color: var(--blue);
+      color: white;
+      background: var(--blue);
+      box-shadow: 0 0 0 2px rgba(20,104,212,.14);
+    }
+
+    .tool:disabled {
+      opacity: .42;
+      cursor: default;
+      transform: none;
+    }
+
+    .tool-icon { font-size: 1.18rem; line-height: 1; }
+    .tool-label { font-size: .82rem; }
+
+    .divider {
+      width: 1px;
+      height: 30px;
+      flex: 0 0 1px;
+      margin: 0 2px;
+      background: #c9d8e8;
+    }
+
+    .colour-label, .size-label, .speech-speed {
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      border: 1px solid #afc8e2;
+      border-radius: 10px;
+      background: white;
+      color: #18375c;
+      font-size: .79rem;
+      font-weight: 800;
+    }
+
+    #speechRateSelect {
+      height: 28px;
+      min-width: 78px;
+      padding: 0 5px;
+      border: 1px solid #91afd0;
+      border-radius: 7px;
+      color: #18375c;
+      background: #f8fbff;
+      font-size: .8rem;
+      font-weight: 800;
+      cursor: pointer;
+      outline: none;
+    }
+
+    #speechRateSelect:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(20,104,212,.14);
+    }
+
+    #colourPicker {
+      width: 27px;
+      height: 27px;
+      padding: 1px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    #brushSize {
+      width: 78px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .reading-stage {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      padding: clamp(18px, 4vw, 58px);
+      touch-action: none;
+      isolation: isolate;
+    }
+
+    .reading-card {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, 96%);
+      min-height: min(52vh, 420px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      align-items: center;
+      padding: clamp(22px, 4vw, 48px);
+      border: 3px solid #8db7df;
+      border-radius: clamp(20px, 3vw, 34px);
+      background: rgba(255,255,255,.96);
+      box-shadow: 0 18px 48px rgba(39,84,127,.16);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .session-chip {
+      justify-self: center;
+      padding: 7px 14px;
+      border-radius: 999px;
+      color: #174978;
+      background: #e9f4ff;
+      font-size: clamp(.78rem, 1.5vw, .98rem);
+      font-weight: 800;
+    }
+
+    #phraseDisplay {
+      width: 100%;
+      margin: 14px auto;
+      text-align: center;
+      font-size: clamp(2.15rem, 6.5vw, 5.7rem);
+      font-weight: 400;
+      line-height: 1.3;
+      letter-spacing: .01em;
+      text-wrap: balance;
+      overflow-wrap: normal;
+    }
+
+    #phraseDisplay strong {
+      color: #09162b;
+      font-weight: 700;
+    }
+
+    #phraseDisplay.medium {
+      font-size: clamp(1.85rem, 5.5vw, 4.8rem);
+    }
+
+    #phraseDisplay.long {
+      font-size: clamp(1.55rem, 5.2vw, 3.8rem);
+      line-height: 1.24;
+    }
+
+    #phraseDisplay.passage {
+      font-size: clamp(1.35rem, 3.6vw, 3.05rem);
+      line-height: 1.28;
+    }
+
+    #phraseDisplay.very-long {
+      font-size: clamp(1.2rem, 2.8vw, 2.45rem);
+      line-height: 1.28;
+    }
+
+    #phraseDisplay .read-word {
+      display: inline-block;
+      border-radius: .16em;
+      transition: background-color .12s ease, box-shadow .12s ease;
+    }
+
+    #phraseDisplay .read-word.pointer-speaking {
+      background: #fff19a;
+      box-shadow: 0 0 0 .08em #fff19a;
+    }
+
+    .hint {
+      justify-self: center;
+      margin: 0;
+      text-align: center;
+      color: #5b708a;
+      font-family: Arial, sans-serif;
+      font-size: clamp(.72rem, 1.4vw, .9rem);
+      font-weight: 600;
+    }
+
+    #drawCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #fingerPointer {
+      position: absolute;
+      z-index: 5;
+      display: none;
+      width: clamp(48px, 8vw, 82px);
+      height: clamp(62px, 10vw, 102px);
+      translate: -50% calc(-100% - 10px);
+      align-items: flex-start;
+      justify-content: center;
+      font-size: clamp(3rem, 7vw, 5.2rem);
+      line-height: 1;
+      filter: drop-shadow(0 4px 3px rgba(16,37,63,.22));
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .nav-bar {
+      min-height: 64px;
+      display: grid;
+      grid-template-columns: 1fr minmax(130px, 190px) minmax(130px, 190px) 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px max(9px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: rgba(255,255,255,.95);
+      z-index: 8;
+    }
+
+    .nav-button {
+      height: 46px;
+      border: 0;
+      border-radius: 13px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .nav-button.secondary {
+      grid-column: 2;
+      color: var(--blue-dark);
+      background: #e5f1ff;
+    }
+
+    .nav-button.primary {
+      grid-column: 3;
+      color: white;
+      background: var(--blue);
+      box-shadow: 0 5px 12px rgba(20,104,212,.2);
+    }
+
+    .nav-button:hover { filter: brightness(.97); }
+    .nav-button:active { transform: translateY(1px); }
+    .nav-button:disabled { opacity: .4; cursor: default; }
+
+    @media (max-width: 980px) {
+      .selector-bar {
+        grid-template-columns: 1fr auto;
+      }
+      .title {
+        grid-column: 1 / -1;
+        text-align: center;
+      }
+      .credit { max-width: none; }
+    }
+
+    @media (max-width: 720px) {
+      .app { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+      .selector-bar {
+        grid-template-columns: 1fr auto;
+        gap: 7px;
+        padding-left: 9px;
+        padding-right: 9px;
+      }
+      .title {
+        grid-column: 1 / -1;
+        text-align: center;
+        font-size: .84rem;
+      }
+      #phraseSelect { height: 39px; font-size: .84rem; }
+      .count-badge { min-width: 52px; font-size: .76rem; }
+      .toolbar { padding: 5px 7px; gap: 5px; }
+      .tool { height: 38px; padding: 0 9px; }
+      .tool-label { display: none; }
+      .colour-label, .size-label, .speech-speed { height: 38px; padding: 0 6px; }
+      .colour-label > span, .size-label > span, .speech-speed > span { display: none; }
+      .reading-stage { padding: 12px 8px; }
+      .reading-card {
+        width: 98%;
+        min-height: min(51vh, 390px);
+        padding: 18px 12px;
+        border-width: 2px;
+      }
+      #phraseDisplay {
+        font-size: clamp(2rem, 10.5vw, 4.1rem);
+        line-height: 1.25;
+      }
+      .hint { font-size: .69rem; }
+      .nav-bar {
+        grid-template-columns: 1fr 1fr;
+        min-height: 57px;
+        gap: 8px;
+        padding-left: 9px;
+        padding-right: 9px;
+      }
+      .nav-button.secondary { grid-column: 1; }
+      .nav-button.primary { grid-column: 2; }
+    }
+
+    @media (max-height: 560px) and (orientation: landscape) {
+      :root { --toolbar-h: 46px; }
+      .selector-bar { padding-top: 5px; padding-bottom: 5px; }
+      .title { display: none; }
+      .selector-bar { grid-template-columns: minmax(220px, 1fr) auto; }
+      #phraseSelect { height: 35px; }
+      .toolbar { min-height: 46px; padding-top: 3px; padding-bottom: 3px; }
+      .tool, .colour-label, .size-label, .speech-speed { height: 36px; }
+      .reading-stage { padding: 8px; }
+      .reading-card {
+        min-height: 68%;
+        padding: 12px 22px;
+      }
+      #phraseDisplay {
+        margin: 5px auto;
+        font-size: clamp(2rem, 6vw, 4.4rem);
+        line-height: 1.18;
+      }
+      .nav-bar { min-height: 49px; padding-top: 4px; padding-bottom: 4px; }
+      .nav-button { height: 39px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="SDR Oral Reading Fluency practice">
+    <header class="selector-bar">
+      <h1 class="title">
+        SDR 2.0 – Cycles 1–18 Oral Reading Fluency
+        <span class="credit">
+          Created by Lim Kim Sze • Resources by 2023 Special Educational Needs Division, Ministry of Education, Singapore
+        </span>
+      </h1>
+      <div class="select-wrap">
+        <select id="phraseSelect" aria-label="Choose an Oral Reading Fluency sentence or phrase"></select>
+      </div>
+      <div class="count-badge" id="countBadge" aria-live="polite">1 / 96</div>
+    </header>
+
+    <nav class="toolbar" aria-label="Drawing tools">
+      <button class="tool active" type="button" data-tool="finger" title="Finger pointer">
+        <span class="tool-icon" aria-hidden="true">☝️</span><span class="tool-label">Finger</span>
+      </button>
+      <button class="tool" id="pointerReadButton" type="button" title="Read individual words under the pointer" aria-pressed="false">
+        <span class="tool-icon" aria-hidden="true">🔤</span><span class="tool-label" id="pointerReadLabel">Words: Off</span>
+      </button>
+      <button class="tool" id="speakButton" type="button" title="Listen using a UK female voice" aria-pressed="false">
+        <span class="tool-icon" id="speakIcon" aria-hidden="true">🔊</span><span class="tool-label" id="speakLabel">Listen</span>
+      </button>
+      <label class="speech-speed" title="Reading speed">
+        <span>Speed</span>
+        <select id="speechRateSelect" aria-label="Text-to-speech reading speed">
+          <option value="0.72" selected>Slow</option>
+          <option value="1">Normal</option>
+        </select>
+      </label>
+      <span class="divider" aria-hidden="true"></span>
+      <button class="tool" type="button" data-tool="pen" title="Pen">
+        <span class="tool-icon" aria-hidden="true">✏️</span><span class="tool-label">Pen</span>
+      </button>
+      <button class="tool" type="button" data-tool="highlighter" title="Highlighter">
+        <span class="tool-icon" aria-hidden="true">🖍️</span><span class="tool-label">Highlight</span>
+      </button>
+      <button class="tool" type="button" data-tool="eraser" title="Eraser">
+        <span class="tool-icon" aria-hidden="true">⬜</span><span class="tool-label">Eraser</span>
+      </button>
+      <span class="divider" aria-hidden="true"></span>
+      <label class="colour-label" title="Drawing colour">
+        <span>Colour</span>
+        <input id="colourPicker" type="color" value="#e3212d" aria-label="Drawing colour">
+      </label>
+      <label class="size-label" title="Brush size">
+        <span>Size</span>
+        <input id="brushSize" type="range" min="2" max="28" value="7" aria-label="Brush size">
+      </label>
+      <span class="divider" aria-hidden="true"></span>
+      <button class="tool" id="undoButton" type="button" title="Undo last mark" disabled>
+        <span class="tool-icon" aria-hidden="true">↶</span><span class="tool-label">Undo</span>
+      </button>
+      <button class="tool" id="clearButton" type="button" title="Clear all marks">
+        <span class="tool-icon" aria-hidden="true">🗑️</span><span class="tool-label">Clear</span>
+      </button>
+    </nav>
+
+    <section class="reading-stage" id="readingStage">
+      <article class="reading-card">
+        <div class="session-chip" id="sessionChip">Cycle 1 • Session 1 • Phrase 1</div>
+        <div id="phraseDisplay" aria-live="polite"></div>
+        <p class="hint" id="toolHint">Finger selected — tap or drag to position the finger above the cursor.</p>
+      </article>
+      <canvas id="drawCanvas" aria-label="Drawing area"></canvas>
+      <div id="fingerPointer" aria-hidden="true">☝️</div>
+    </section>
+
+    <footer class="nav-bar">
+      <button class="nav-button secondary" id="previousButton" type="button">← Previous</button>
+      <button class="nav-button primary" id="nextButton" type="button">Next →</button>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const items = [
+        { cycle: 1, session: 1, html: "the <strong>hot</strong> sun" },
+        { cycle: 1, session: 1, html: "<strong>hid</strong> the <strong>map</strong> in a <strong>bag</strong>" },
+        { cycle: 1, session: 2, html: "have a <strong>chat</strong> with me" },
+        { cycle: 1, session: 2, html: "<strong>shut that</strong> window" },
+        { cycle: 1, session: 3, html: "<strong>plan</strong> for a trip" },
+        { cycle: 1, session: 3, html: "a <strong>spot</strong> on the <strong>skin</strong>" },
+
+        { cycle: 2, session: 1, html: "a long <strong>dress</strong>" },
+        { cycle: 2, session: 1, html: "<strong>miss</strong> the <strong>smell</strong> of tea" },
+        { cycle: 2, session: 2, html: "do a <strong>quick check</strong>" },
+        { cycle: 2, session: 2, html: "<strong>pick</strong> up a <strong>black rock</strong>" },
+        { cycle: 2, session: 3, html: "lit a <strong>match</strong> in a <strong>pitch-black</strong> room" },
+        { cycle: 2, session: 3, html: "<strong>catch</strong> and <strong>fetch</strong> the ball" },
+
+        { cycle: 3, session: 1, html: "cross the <strong>bridge</strong> to get to the other side" },
+        { cycle: 3, session: 1, html: "pin a <strong>badge</strong> on your cap" },
+        { cycle: 3, session: 2, html: "put <strong>these</strong> at the <strong>side</strong>" },
+        { cycle: 3, session: 2, html: "cut the <strong>same shape</strong>" },
+        { cycle: 3, session: 3, html: "<strong>stop</strong> that big <strong>frog</strong>" },
+        { cycle: 3, session: 3, html: "<strong>grab</strong> the toy <strong>plane</strong>" },
+
+        { cycle: 4, session: 1, html: "<strong>cannot</strong> see the <strong>sunset</strong> from here" },
+        { cycle: 4, session: 1, html: "<strong>upset</strong> to lose his <strong>backpack</strong>" },
+        { cycle: 4, session: 2, html: "<strong>be</strong> the <strong>hero</strong>" },
+        { cycle: 4, session: 2, html: "<strong>so</strong> here we <strong>go</strong>" },
+        { cycle: 4, session: 3, html: "<strong>muffin</strong> for the <strong>picnic</strong>" },
+        { cycle: 4, session: 3, html: "say ‘<strong>hello</strong>’ to my little <strong>rabbit</strong>" },
+
+        { cycle: 5, session: 1, html: "kick the <strong>habit</strong>" },
+        { cycle: 5, session: 1, html: "<strong>robot began</strong> to run" },
+        { cycle: 5, session: 2, html: "solve the <strong>problem</strong>" },
+        { cycle: 5, session: 2, html: "<strong>hidden</strong> at the <strong>bottom</strong> of the box" },
+        { cycle: 5, session: 3, html: "<strong>help himself</strong> to the food" },
+        { cycle: 5, session: 3, html: "spot a <strong>tadpole</strong> in the pond" },
+
+        { cycle: 6, session: 1, html: "<strong>candle</strong> in the <strong>middle</strong> of the <strong>table</strong>" },
+        { cycle: 6, session: 1, html: "<strong>able</strong> to <strong>paddle</strong> the boat" },
+        { cycle: 6, session: 2, html: "<strong>wiggle</strong> and <strong>jiggle</strong>" },
+        { cycle: 6, session: 2, html: "a <strong>bottle</strong> of <strong>apple</strong> juice" },
+        { cycle: 6, session: 3, html: "On your <strong>mark</strong>, get set, go!" },
+        { cycle: 6, session: 3, html: "in a <strong>dark garden far</strong> away" },
+
+        { cycle: 7, session: 1, html: "<strong>third person</strong> from the left" },
+        { cycle: 7, session: 1, html: "ran to a <strong>corner</strong> to hide" },
+        { cycle: 7, session: 2, html: "<strong>family</strong> with a <strong>happy baby</strong>" },
+        { cycle: 7, session: 2, html: "<strong>fly</strong> to the <strong>sky</strong>" },
+        { cycle: 7, session: 3, html: "hot and <strong>thirsty</strong> after a run" },
+        { cycle: 7, session: 3, html: "many <strong>crispy</strong> chicken nuggets" },
+
+        { cycle: 8, session: 1, html: "They use <strong>magic</strong> to go to the <strong>icy space</strong>." },
+        { cycle: 8, session: 1, html: "My mother and I have a <strong>huge age</strong> gap." },
+        { cycle: 8, session: 2, html: "<strong>Maybe</strong> my parents will let me <strong>play</strong> with my friends on <strong>Friday</strong>." },
+        { cycle: 8, session: 2, html: "Please <strong>wait</strong> here while I <strong>pay</strong> for my food." },
+        { cycle: 8, session: 3, html: "I went to a <strong>concert</strong> on my <strong>birthday</strong>." },
+        { cycle: 8, session: 3, html: "Draw a <strong>circle</strong> with the <strong>crayon</strong>." },
+
+        { cycle: 9, session: 1, html: "There are <strong>thirteen green</strong> apples in the basket." },
+        { cycle: 9, session: 1, html: "I <strong>feel</strong> like I have <strong>seen</strong> him this <strong>week</strong>." },
+        { cycle: 9, session: 2, html: "He can eat a whole slice of <strong>bread</strong> in one <strong>breath</strong>." },
+        { cycle: 9, session: 2, html: "The rabbit was too <strong>heavy</strong> for the <strong>eagle</strong> to carry and fly at the same time." },
+        { cycle: 9, session: 3, html: "She tried her best to pick up the big <strong>piece</strong> of <strong>fried</strong> chicken but it fell to the ground." },
+        { cycle: 9, session: 3, html: "The police <strong>chief</strong> held up a <strong>shield</strong> to protect himself from the robbers." },
+
+        { cycle: 10, session: 1, html: "You can find <strong>protein</strong> in eggs and meat." },
+        { cycle: 10, session: 1, html: "Who is the <strong>reindeer</strong> with a very <strong>shiny</strong> nose?" },
+        { cycle: 10, session: 2, html: "The <strong>grey turkey</strong> has been trained to <strong>obey</strong> what <strong>they</strong> say." },
+        { cycle: 10, session: 2, html: "The pack of wolves <strong>trapped</strong> their <strong>prey</strong> in the <strong>narrow valley</strong>." },
+        { cycle: 10, session: 3, html: "You will see a shallow <strong>stream</strong> when you reach the end of the <strong>street</strong>." },
+        { cycle: 10, session: 3, html: "They <strong>sprint</strong> to the bus stop to catch the bus, <strong>pushing</strong> the <strong>trolley</strong> along." },
+
+        { cycle: 11, session: 1, html: "The empty <strong>boat</strong> that lost its <strong>load floated</strong> along the river." },
+        { cycle: 11, session: 1, html: "The <strong>yellow</strong> tulips outside my <strong>window grow</strong> towards the sun." },
+        { cycle: 11, session: 2, html: "The old <strong>bookshelf</strong> that was made of <strong>wood stood</strong> firmly in the <strong>room</strong>." },
+        { cycle: 11, session: 2, html: "The only <strong>food</strong> I can <strong>cook</strong> is instant <strong>noodles</strong>." },
+        { cycle: 11, session: 3, html: "When she <strong>threw</strong> the cup on the table, <strong>fruit juice</strong> spilled everywhere." },
+        { cycle: 11, session: 3, html: "It was <strong>true</strong> that the man pulled a rabbit out of his <strong>blue suitcase</strong>." },
+
+        { cycle: 12, session: 1, html: "She took in a <strong>rescue</strong> dog who needed a <strong>new</strong> home." },
+        { cycle: 12, session: 1, html: "<strong>Chew</strong> the beef in the <strong>stew</strong> a <strong>few</strong> times before swallowing." },
+        { cycle: 12, session: 2, html: "I saw a <strong>scrawny hawk</strong> at the zoo last week during our field trip." },
+        { cycle: 12, session: 2, html: "In some places, it is against the <strong>law</strong> to sell plastic <strong>straws</strong> that can only be used once." },
+        { cycle: 12, session: 3, html: "<strong>Pursue</strong> the thief who stole the <strong>jewel</strong> in the <strong>shadows</strong>." },
+        { cycle: 12, session: 3, html: "Bring a sandwich and <strong>strawberry</strong> milk for a picnic on a <strong>sailboat</strong>." },
+
+        { cycle: 13, session: 1, html: "The bus that goes to <strong>town</strong> will come <strong>round</strong> the bend every half an hour." },
+        { cycle: 13, session: 1, html: "The big <strong>brown</strong> bear that lived on the <strong>mountain</strong> let out a deep and loud <strong>growl</strong>." },
+        { cycle: 13, session: 2, html: "We <strong>enjoy</strong> the sound of the <strong>boy’s voice</strong> and his music." },
+        { cycle: 13, session: 2, html: "Some farmers use <strong>oyster shells</strong> in their garden <strong>soil</strong> to help their plants <strong>grow</strong>." },
+        { cycle: 13, session: 3, html: "Reading books at <strong>night</strong> in the dark with a weak <strong>light</strong> will damage your eyes." },
+        { cycle: 13, session: 3, html: "The tower standing tall in the <strong>bright sunlight</strong> is a <strong>sight</strong> to behold." },
+
+        { cycle: 14, session: 1, html: "I have <strong>known</strong> her all my life but I did not <strong>know</strong> she could <strong>knit</strong>." },
+        { cycle: 14, session: 1, html: "The attacker’s <strong>knife</strong> was <strong>knocked</strong> to the ground by the policeman." },
+        { cycle: 14, session: 2, html: "We had a nice walk along the <strong>length</strong> of the <strong>riverbank</strong> this <strong>morning</strong>." },
+        { cycle: 14, session: 2, html: "<strong>Think</strong> twice about taking <strong>anything</strong> that is not yours." },
+        { cycle: 14, session: 3, html: "<strong>No</strong> amount of money can buy the <strong>blanket</strong> that my grandmother stitched for me." },
+        { cycle: 14, session: 3, html: "He is walking with a limp as he hurt his <strong>kneecap</strong> during yesterday’s PE lesson." },
+
+        { cycle: 15, session: 1, html: "We received our vaccines in school today. There was a <strong>delay</strong> as there were so <strong>many</strong> of us. I felt <strong>afraid</strong> when I saw the <strong>needle</strong> at first, but it turned out to be like an ant bite!" },
+        { cycle: 15, session: 2, html: "My family and I visited Norway during the winter <strong>season</strong>. We went <strong>around</strong> to <strong>sightsee</strong> and had a great time. My brother and I even built a <strong>snowman</strong>!" },
+        { cycle: 15, session: 3, html: "I went to the park after school. I saw a <strong>chipmunk</strong> sitting on a tree with low branches. I <strong>approached</strong> it slowly and <strong>allowed</strong> it to jump on my <strong>elbow</strong>. All of a sudden, it started to rain heavily. I quickly put on my <strong>raincoat</strong> and ran home." },
+
+        { cycle: 16, session: 1, html: "On <strong>nights</strong> when my family has dinner at home, my sister and I take turns to wash the <strong>dishes</strong>. We also pack the placemats in <strong>boxes</strong> according to their <strong>shapes</strong>. My brother helps to wipe the dining <strong>benches</strong>." },
+        { cycle: 16, session: 2, html: "I <strong>played</strong> with my cousin when we <strong>visited</strong> Grandma’s house. We ran across the field behind the house until we <strong>reached</strong> a garden. There, we <strong>picked</strong> fruits from a tree and <strong>rested</strong> in its shade." },
+        { cycle: 16, session: 3, html: "My sister was <strong>unable</strong> to finish the jigsaw as the puzzle pieces in the set were <strong>incomplete</strong>. The number of pieces packed into the set was <strong>incorrect</strong>. This made her very <strong>unhappy</strong> and she kept sighing about how <strong>unlucky</strong> she was." },
+
+        { cycle: 17, session: 1, html: "I found <strong>singing</strong> in front of a crowd very <strong>stressful</strong>. After that, my friends told me I had put up a <strong>powerful</strong> performance. I was just <strong>thankful</strong> that it was over and there was a great <strong>feeling</strong> of relief." },
+        { cycle: 17, session: 2, html: "In the past, my brother <strong>disliked</strong> magic. After seeing an amazing magic trick on the Internet, he changed his mind. He was in <strong>disbelief</strong> and <strong>replayed</strong> the video clip many times." },
+        { cycle: 17, session: 3, html: "Last week, I saw the <strong>brightest</strong> star which I had ever seen in the night sky. Today, I saw one which was even <strong>brighter</strong>! It was one of the <strong>greatest</strong> moments in my life." },
+
+        { cycle: 18, session: 1, html: "The librarian told the students who <strong>misplaced</strong> the books they borrowed to pay for them. She also scolded students who <strong>misbehaved</strong> in the library. All the noise they were making caused her to <strong>miscount</strong> the books and she had to start over again." },
+        { cycle: 18, session: 2, html: "The preschool teacher looked for a recipe for a simple lunch she could cook for the children. It said to <strong>precook</strong> the potatoes, then add the <strong>premix</strong> sauce when ready to eat." },
+        { cycle: 18, session: 3, html: "My friend and I went to the animal shelter to help the <strong>homeless</strong> animals. The animals warmed up to us quickly when they saw that we were <strong>harmless</strong>. We felt an <strong>endless</strong> amount of joy as we played with them!" }
+      ];
+
+      const select = document.getElementById("phraseSelect");
+      const phraseDisplay = document.getElementById("phraseDisplay");
+      const sessionChip = document.getElementById("sessionChip");
+      const countBadge = document.getElementById("countBadge");
+      const previousButton = document.getElementById("previousButton");
+      const nextButton = document.getElementById("nextButton");
+      const pointerReadButton = document.getElementById("pointerReadButton");
+      const pointerReadLabel = document.getElementById("pointerReadLabel");
+      const speakButton = document.getElementById("speakButton");
+      const speakIcon = document.getElementById("speakIcon");
+      const speakLabel = document.getElementById("speakLabel");
+      const speechRateSelect = document.getElementById("speechRateSelect");
+      const toolButtons = [...document.querySelectorAll("[data-tool]")];
+      const toolHint = document.getElementById("toolHint");
+      const colourPicker = document.getElementById("colourPicker");
+      const brushSize = document.getElementById("brushSize");
+      const undoButton = document.getElementById("undoButton");
+      const clearButton = document.getElementById("clearButton");
+      const readingStage = document.getElementById("readingStage");
+      const canvas = document.getElementById("drawCanvas");
+      const ctx = canvas.getContext("2d");
+      const finger = document.getElementById("fingerPointer");
+
+      let currentIndex = 0;
+      let currentTool = "finger";
+      let drawing = false;
+      let activeStroke = null;
+      let strokes = [];
+      let dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      let isSpeaking = false;
+      let pointerReadEnabled = false;
+      let lastPointerWord = null;
+      let pointerHighlightTimer = null;
+
+      const plainText = html => {
+        const holder = document.createElement("div");
+        holder.innerHTML = html;
+        return holder.textContent;
+      };
+
+      let lastCycle = null;
+      let group = null;
+      items.forEach((item, index) => {
+        if (item.cycle !== lastCycle) {
+          group = document.createElement("optgroup");
+          group.label = `Cycle ${item.cycle}`;
+          select.appendChild(group);
+          lastCycle = item.cycle;
+        }
+        const sameSessionBefore = items.slice(0, index).filter(
+          candidate => candidate.cycle === item.cycle && candidate.session === item.session
+        ).length;
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent =
+          `Cycle ${item.cycle} • Session ${item.session} • Phrase ${sameSessionBefore + 1}: ${plainText(item.html)}`;
+        group.appendChild(option);
+      });
+
+      function phraseNumberWithinSession(index) {
+        const item = items[index];
+        let number = 0;
+        for (let i = 0; i <= index; i += 1) {
+          if (items[i].cycle === item.cycle && items[i].session === item.session) number += 1;
+        }
+        return number;
+      }
+
+      function wrapPhraseWords() {
+        const walker = document.createTreeWalker(phraseDisplay, NodeFilter.SHOW_TEXT);
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+        textNodes.forEach(node => {
+          const fragment = document.createDocumentFragment();
+          node.nodeValue.split(/(\s+)/).forEach(part => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) {
+              fragment.appendChild(document.createTextNode(part));
+              return;
+            }
+            const span = document.createElement("span");
+            span.className = "read-word";
+            span.textContent = part;
+            span.dataset.spokenWord = part.replace(/[“”‘’"'.,!?;:()[\]{}]/g, "");
+            fragment.appendChild(span);
+          });
+          node.replaceWith(fragment);
+        });
+      }
+
+      function clearPointerHighlight() {
+        if (pointerHighlightTimer) {
+          window.clearTimeout(pointerHighlightTimer);
+          pointerHighlightTimer = null;
+        }
+        phraseDisplay.querySelectorAll(".pointer-speaking").forEach(
+          word => word.classList.remove("pointer-speaking")
+        );
+      }
+
+      function updatePhrase(index) {
+        stopSpeech();
+        lastPointerWord = null;
+        clearPointerHighlight();
+        currentIndex = Math.max(0, Math.min(items.length - 1, index));
+        const item = items[currentIndex];
+        phraseDisplay.innerHTML = item.html;
+        wrapPhraseWords();
+        const phraseLength = plainText(item.html).length;
+        phraseDisplay.classList.toggle("medium", phraseLength > 46 && phraseLength <= 76);
+        phraseDisplay.classList.toggle("long", phraseLength > 76 && phraseLength <= 119);
+        phraseDisplay.classList.toggle("passage", phraseLength > 119 && phraseLength <= 179);
+        phraseDisplay.classList.toggle("very-long", phraseLength > 179);
+        sessionChip.textContent =
+          `Cycle ${item.cycle} • Session ${item.session} • Phrase ${phraseNumberWithinSession(currentIndex)}`;
+        select.value = String(currentIndex);
+        countBadge.textContent = `${currentIndex + 1} / ${items.length}`;
+        previousButton.disabled = currentIndex === 0;
+        nextButton.disabled = currentIndex === items.length - 1;
+        clearMarks();
+      }
+
+      function chooseUKFemaleVoice() {
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices.length) return null;
+
+        const femaleNames =
+          /female|sonia|libby|serena|kate|martha|stephanie|hazel|fiona|susan|victoria|samantha|aria/i;
+
+        return voices
+          .map(voice => {
+            const language = (voice.lang || "").toLowerCase().replace("_", "-");
+            let score = 0;
+            if (language === "en-gb") score += 100;
+            else if (language.startsWith("en")) score += 20;
+            if (femaleNames.test(voice.name)) score += 45;
+            if (/natural|premium|enhanced|online/i.test(voice.name)) score += 8;
+            if (voice.default) score += 1;
+            return { voice, score };
+          })
+          .filter(candidate => candidate.score >= 20)
+          .sort((a, b) => b.score - a.score)[0]?.voice || null;
+      }
+
+      function setSpeechButton(speaking) {
+        isSpeaking = speaking;
+        speakIcon.textContent = speaking ? "⏹️" : "🔊";
+        speakLabel.textContent = speaking ? "Stop" : "Listen";
+        speakButton.title = speaking
+          ? "Stop reading"
+          : "Listen using a UK female voice";
+        speakButton.setAttribute("aria-pressed", speaking ? "true" : "false");
+        speakButton.classList.toggle("active", speaking);
+      }
+
+      function stopSpeech() {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        setSpeechButton(false);
+      }
+
+      function speakCurrentPhrase() {
+        if (!("speechSynthesis" in window)) return;
+        if (isSpeaking || window.speechSynthesis.speaking) {
+          stopSpeech();
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(plainText(items[currentIndex].html));
+        const voice = chooseUKFemaleVoice();
+        if (voice) utterance.voice = voice;
+        utterance.lang = "en-GB";
+        utterance.rate = Number(speechRateSelect.value);
+        utterance.pitch = 1.02;
+        utterance.volume = 1;
+        utterance.onstart = () => setSpeechButton(true);
+        utterance.onend = () => setSpeechButton(false);
+        utterance.onerror = () => setSpeechButton(false);
+        setSpeechButton(true);
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function setPointerReading(enabled) {
+        pointerReadEnabled = enabled;
+        pointerReadButton.classList.toggle("active", enabled);
+        pointerReadButton.setAttribute("aria-pressed", enabled ? "true" : "false");
+        pointerReadLabel.textContent = enabled ? "Words: On" : "Words: Off";
+        pointerReadButton.title = enabled
+          ? "Turn off reading individual words"
+          : "Read individual words under the pointer";
+
+        lastPointerWord = null;
+        clearPointerHighlight();
+        stopSpeech();
+        if (enabled && currentTool !== "finger") selectTool("finger");
+        if (currentTool === "finger") {
+          toolHint.textContent = enabled
+            ? "Word reading is on — the fingertip snaps beneath each selected word."
+            : "Finger selected — tap or drag to position the finger above the cursor.";
+        }
+      }
+
+      function wordBeneathPoint(point) {
+        const stageRect = readingStage.getBoundingClientRect();
+        const clientX = stageRect.left + point.x;
+        const clientY = stageRect.top + point.y;
+        let closest = null;
+        let closestScore = Infinity;
+
+        phraseDisplay.querySelectorAll(".read-word").forEach(word => {
+          const rect = word.getBoundingClientRect();
+          const distanceBelow = clientY - rect.bottom;
+          const horizontallyAligned = clientX >= rect.left - 7 && clientX <= rect.right + 7;
+          if (!horizontallyAligned || distanceBelow < -6 || distanceBelow > 140) return;
+
+          const horizontalDistance = Math.abs(clientX - (rect.left + rect.width / 2));
+          const score = Math.max(0, distanceBelow) * 2 + horizontalDistance;
+          if (score < closestScore) {
+            closest = word;
+            closestScore = score;
+          }
+        });
+
+        return closest;
+      }
+
+      function speakPointerWord(wordElement) {
+        if (!pointerReadEnabled || !wordElement || wordElement === lastPointerWord) return;
+        lastPointerWord = wordElement;
+        const word = wordElement.dataset.spokenWord;
+        if (!word) return;
+
+        stopSpeech();
+        clearPointerHighlight();
+        wordElement.classList.add("pointer-speaking");
+
+        const utterance = new SpeechSynthesisUtterance(word);
+        const voice = chooseUKFemaleVoice();
+        if (voice) utterance.voice = voice;
+        utterance.lang = "en-GB";
+        utterance.rate = Number(speechRateSelect.value);
+        utterance.pitch = 1.02;
+        utterance.volume = 1;
+        const finishHighlight = () => {
+          pointerHighlightTimer = window.setTimeout(() => {
+            wordElement.classList.remove("pointer-speaking");
+            pointerHighlightTimer = null;
+          }, 260);
+        };
+        utterance.onend = finishHighlight;
+        utterance.onerror = finishHighlight;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function handleFingerPoint(point) {
+        if (!pointerReadEnabled) {
+          placeFinger(point);
+          return;
+        }
+        const word = wordBeneathPoint(point);
+        if (word) {
+          placeFingerAtWord(word);
+          speakPointerWord(word);
+        } else {
+          placeFinger(point);
+          lastPointerWord = null;
+          clearPointerHighlight();
+        }
+      }
+
+      function stagePoint(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: event.clientX - rect.left,
+          y: event.clientY - rect.top
+        };
+      }
+
+      function setCanvasStyle(stroke) {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = stroke.size;
+        ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+        ctx.globalAlpha = stroke.tool === "highlighter" ? 0.32 : 1;
+        ctx.strokeStyle = stroke.tool === "highlighter" ? "#ffe234" : stroke.colour;
+      }
+
+      function renderStrokes() {
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        strokes.forEach(stroke => {
+          if (!stroke.points.length) return;
+          setCanvasStyle(stroke);
+          ctx.beginPath();
+          ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+          if (stroke.points.length === 1) {
+            ctx.lineTo(stroke.points[0].x + .01, stroke.points[0].y + .01);
+          } else {
+            for (let i = 1; i < stroke.points.length; i += 1) {
+              const previous = stroke.points[i - 1];
+              const point = stroke.points[i];
+              const midX = (previous.x + point.x) / 2;
+              const midY = (previous.y + point.y) / 2;
+              ctx.quadraticCurveTo(previous.x, previous.y, midX, midY);
+            }
+            const last = stroke.points[stroke.points.length - 1];
+            ctx.lineTo(last.x, last.y);
+          }
+          ctx.stroke();
+        });
+
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        undoButton.disabled = strokes.length === 0;
+      }
+
+      function resizeCanvas() {
+        dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        const rect = readingStage.getBoundingClientRect();
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        renderStrokes();
+      }
+
+      function clearMarks() {
+        strokes = [];
+        activeStroke = null;
+        drawing = false;
+        finger.style.display = "none";
+        renderStrokes();
+      }
+
+      function placeFinger(point) {
+        finger.style.display = "flex";
+        finger.style.left = `${point.x}px`;
+        finger.style.top = `${Math.max(0, point.y)}px`;
+      }
+
+      function placeFingerAtWord(wordElement) {
+        finger.style.display = "flex";
+        const stageRect = readingStage.getBoundingClientRect();
+        const wordRect = wordElement.getBoundingClientRect();
+        const fingerHeight = finger.getBoundingClientRect().height;
+        const wordCentreX = wordRect.left + wordRect.width / 2 - stageRect.left;
+        const wordBottomY = wordRect.bottom - stageRect.top;
+
+        finger.style.left = `${wordCentreX}px`;
+        finger.style.top = `${wordBottomY + fingerHeight + 10}px`;
+      }
+
+      function selectTool(tool) {
+        currentTool = tool;
+        toolButtons.forEach(button => {
+          const selected = button.dataset.tool === tool;
+          button.classList.toggle("active", selected);
+          button.setAttribute("aria-pressed", selected ? "true" : "false");
+        });
+
+        const hints = {
+          finger: pointerReadEnabled
+            ? "Word reading is on — the fingertip snaps beneath each selected word."
+            : "Finger selected — tap or drag to position the finger above the cursor.",
+          pen: "Pen selected — draw on the reading area.",
+          highlighter: "Highlighter selected — swipe across a word or phrase.",
+          eraser: "Eraser selected — rub over any mark to erase it."
+        };
+        toolHint.textContent = hints[tool];
+        canvas.style.cursor = tool === "finger" ? "default" : "crosshair";
+        if (tool !== "finger") finger.style.display = "none";
+      }
+
+      canvas.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        canvas.setPointerCapture(event.pointerId);
+        const point = stagePoint(event);
+        drawing = true;
+
+        if (currentTool === "finger") {
+          handleFingerPoint(point);
+          return;
+        }
+
+        activeStroke = {
+          tool: currentTool,
+          colour: colourPicker.value,
+          size: currentTool === "highlighter"
+            ? Math.max(14, Number(brushSize.value) * 2.3)
+            : currentTool === "eraser"
+              ? Math.max(18, Number(brushSize.value) * 2.5)
+              : Number(brushSize.value),
+          points: [point]
+        };
+        strokes.push(activeStroke);
+        renderStrokes();
+      });
+
+      canvas.addEventListener("pointermove", event => {
+        const point = stagePoint(event);
+        if (currentTool === "finger") {
+          if (event.pointerType === "mouse" || drawing) {
+            event.preventDefault();
+            handleFingerPoint(point);
+          }
+          return;
+        }
+        if (!drawing) return;
+        event.preventDefault();
+        if (activeStroke) {
+          activeStroke.points.push(point);
+          renderStrokes();
+        }
+      });
+
+      function finishPointer(event) {
+        if (!drawing) return;
+        drawing = false;
+        activeStroke = null;
+        if (event && canvas.hasPointerCapture(event.pointerId)) {
+          canvas.releasePointerCapture(event.pointerId);
+        }
+      }
+
+      canvas.addEventListener("pointerup", finishPointer);
+      canvas.addEventListener("pointercancel", finishPointer);
+
+      toolButtons.forEach(button => {
+        button.addEventListener("click", () => selectTool(button.dataset.tool));
+      });
+
+      undoButton.addEventListener("click", () => {
+        if (!strokes.length) return;
+        strokes.pop();
+        renderStrokes();
+      });
+
+      clearButton.addEventListener("click", clearMarks);
+      pointerReadButton.addEventListener("click", () => setPointerReading(!pointerReadEnabled));
+      speakButton.addEventListener("click", speakCurrentPhrase);
+      speechRateSelect.addEventListener("change", () => {
+        stopSpeech();
+        lastPointerWord = null;
+        clearPointerHighlight();
+      });
+      select.addEventListener("change", () => updatePhrase(Number(select.value)));
+      previousButton.addEventListener("click", () => updatePhrase(currentIndex - 1));
+      nextButton.addEventListener("click", () => updatePhrase(currentIndex + 1));
+
+      document.addEventListener("keydown", event => {
+        if (event.target === select || event.target.tagName === "INPUT") return;
+        if (event.key === "ArrowLeft") updatePhrase(currentIndex - 1);
+        if (event.key === "ArrowRight") updatePhrase(currentIndex + 1);
+      });
+
+      const resizeObserver = new ResizeObserver(resizeCanvas);
+      resizeObserver.observe(readingStage);
+      window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 120));
+      window.addEventListener("beforeunload", stopSpeech);
+
+      if (!("speechSynthesis" in window)) {
+        speakButton.disabled = true;
+        pointerReadButton.disabled = true;
+        speechRateSelect.disabled = true;
+        speakButton.title = "Text-to-speech is not supported by this browser";
+      } else {
+        window.speechSynthesis.getVoices();
+      }
+
+      selectTool("finger");
+      updatePhrase(0);
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
