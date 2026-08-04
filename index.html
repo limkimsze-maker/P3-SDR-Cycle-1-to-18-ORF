@@ -30,6 +30,9 @@
     button, select, input { font: inherit; }
     button, select { touch-action: manipulation; }
 
+    body.finger-mode, body.finger-mode * { cursor: none !important; }
+    body.arrow-mode, body.arrow-mode * { cursor: default !important; }
+
     .app {
       width: 100%;
       height: 100dvh;
@@ -326,13 +329,13 @@
       z-index: 4;
       width: 100%;
       height: 100%;
-      cursor: crosshair;
+      cursor: default;
       touch-action: none;
     }
 
     #fingerPointer {
-      position: absolute;
-      z-index: 5;
+      position: fixed;
+      z-index: 1000;
       display: none;
       width: clamp(48px, 8vw, 82px);
       height: clamp(62px, 10vw, 102px);
@@ -476,7 +479,7 @@
     </header>
 
     <nav class="toolbar" aria-label="Drawing tools">
-      <button class="tool active" type="button" data-tool="finger" title="Finger pointer">
+      <button class="tool" type="button" data-tool="finger" title="Finger pointer" aria-pressed="false">
         <span class="tool-icon" aria-hidden="true">☝️</span><span class="tool-label">Finger</span>
       </button>
       <button class="tool" id="pointerReadButton" type="button" title="Read individual words under the pointer" aria-pressed="false">
@@ -488,7 +491,8 @@
       <label class="speech-speed" title="Reading speed">
         <span>Speed</span>
         <select id="speechRateSelect" aria-label="Text-to-speech reading speed">
-          <option value="0.72" selected>Slow</option>
+          <option value="0.50" selected>Slowest</option>
+          <option value="0.65">Slow</option>
           <option value="1">Normal</option>
         </select>
       </label>
@@ -524,10 +528,9 @@
       <article class="reading-card">
         <div class="session-chip" id="sessionChip">Cycle 1 • Session 1 • Phrase 1</div>
         <div id="phraseDisplay" aria-live="polite"></div>
-        <p class="hint" id="toolHint">Finger selected — tap or drag to position the finger above the cursor.</p>
+        <p class="hint" id="toolHint">Arrow cursor active — press Finger to use the finger pointer.</p>
       </article>
       <canvas id="drawCanvas" aria-label="Drawing area"></canvas>
-      <div id="fingerPointer" aria-hidden="true">☝️</div>
     </section>
 
     <footer class="nav-bar">
@@ -535,6 +538,8 @@
       <button class="nav-button primary" id="nextButton" type="button">Next →</button>
     </footer>
   </main>
+
+  <div id="fingerPointer" aria-hidden="true">☝️</div>
 
   <script>
     (() => {
@@ -680,7 +685,7 @@
       const finger = document.getElementById("fingerPointer");
 
       let currentIndex = 0;
-      let currentTool = "finger";
+      let currentTool = "pointer";
       let drawing = false;
       let activeStroke = null;
       let strokes = [];
@@ -856,7 +861,7 @@
         if (currentTool === "finger") {
           toolHint.textContent = enabled
             ? "Word reading is on — the fingertip snaps beneath each selected word."
-            : "Finger selected — tap or drag to position the finger above the cursor.";
+            : "Finger selected — the finger now replaces the arrow cursor.";
         }
       }
 
@@ -993,19 +998,24 @@
         renderStrokes();
       }
 
-      function placeFinger(point) {
+      function placeFingerAtClientPoint(clientX, clientY) {
         finger.style.display = "flex";
-        finger.style.left = `${point.x}px`;
-        finger.style.top = `${Math.max(0, point.y)}px`;
+        const fingerHeight = finger.getBoundingClientRect().height;
+        finger.style.left = `${clientX}px`;
+        finger.style.top = `${Math.max(fingerHeight + 10, clientY + fingerHeight + 10)}px`;
+      }
+
+      function placeFinger(point) {
+        const stageRect = readingStage.getBoundingClientRect();
+        placeFingerAtClientPoint(stageRect.left + point.x, stageRect.top + point.y);
       }
 
       function placeFingerAtWord(wordElement) {
         finger.style.display = "flex";
-        const stageRect = readingStage.getBoundingClientRect();
         const wordRect = wordElement.getBoundingClientRect();
         const fingerHeight = finger.getBoundingClientRect().height;
-        const wordCentreX = wordRect.left + wordRect.width / 2 - stageRect.left;
-        const wordBottomY = wordRect.bottom - stageRect.top;
+        const wordCentreX = wordRect.left + wordRect.width / 2;
+        const wordBottomY = wordRect.bottom;
 
         finger.style.left = `${wordCentreX}px`;
         finger.style.top = `${wordBottomY + fingerHeight + 10}px`;
@@ -1020,19 +1030,23 @@
         });
 
         const hints = {
+          pointer: "Arrow cursor active — press Finger to use the finger pointer.",
           finger: pointerReadEnabled
             ? "Word reading is on — the fingertip snaps beneath each selected word."
-            : "Finger selected — tap or drag to position the finger above the cursor.",
+            : "Finger selected — the finger now replaces the arrow cursor.",
           pen: "Pen selected — draw on the reading area.",
           highlighter: "Highlighter selected — swipe across a word or phrase.",
           eraser: "Eraser selected — rub over any mark to erase it."
         };
         toolHint.textContent = hints[tool];
-        canvas.style.cursor = tool === "finger" ? "default" : "crosshair";
-        if (tool !== "finger") finger.style.display = "none";
+        const fingerActive = tool === "finger";
+        document.body.classList.toggle("finger-mode", fingerActive);
+        document.body.classList.toggle("arrow-mode", !fingerActive);
+        if (!fingerActive) finger.style.display = "none";
       }
 
       canvas.addEventListener("pointerdown", event => {
+        if (currentTool === "pointer") return;
         event.preventDefault();
         canvas.setPointerCapture(event.pointerId);
         const point = stagePoint(event);
@@ -1074,6 +1088,12 @@
         }
       });
 
+      document.addEventListener("pointermove", event => {
+        if (currentTool === "finger" && !readingStage.contains(event.target)) {
+          placeFingerAtClientPoint(event.clientX, event.clientY);
+        }
+      });
+
       function finishPointer(event) {
         if (!drawing) return;
         drawing = false;
@@ -1087,7 +1107,15 @@
       canvas.addEventListener("pointercancel", finishPointer);
 
       toolButtons.forEach(button => {
-        button.addEventListener("click", () => selectTool(button.dataset.tool));
+        button.addEventListener("click", () => {
+          const tool = button.dataset.tool;
+          if (tool === "finger" && currentTool === "finger") {
+            if (pointerReadEnabled) setPointerReading(false);
+            selectTool("pointer");
+            return;
+          }
+          selectTool(tool);
+        });
       });
 
       undoButton.addEventListener("click", () => {
@@ -1128,7 +1156,7 @@
         window.speechSynthesis.getVoices();
       }
 
-      selectTool("finger");
+      selectTool("pointer");
       updatePhrase(0);
       resizeCanvas();
     })();
